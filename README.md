@@ -23,6 +23,9 @@ pack, the hairpins and a well-timed soap slick let you.
   corner exits.
 - **Read the race at a glance** — lap counter, position, live standings,
   item slot, speedometer and a minimap with every kart on it.
+- **Chase your best lap** — every crossing times the lap you just ran,
+  the HUD keeps your quickest beside the race clock, and a new best
+  gets called out as you cross the line.
 - **Synthesized sound** — engine hum, countdown, pickup chimes, boost
   whoosh and spin slides, all WebAudio, no audio files.
 

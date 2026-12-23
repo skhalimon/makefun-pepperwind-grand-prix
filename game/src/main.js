@@ -28,7 +28,8 @@ const ITEMS = {
 
 const state = {
   phase: 'title', // title | countdown | racing | paused | finished
-  time: 0, countdown: 0, karts: [], crates: makeCrates(), slicks: [],
+  time: 0, countdown: 0, lapStart: 0, bestLap: 0, lastLap: 0,
+  karts: [], crates: makeCrates(), slicks: [],
   particles: [], camera: { x: 500, y: 1250, zoom: 0.92 }, shake: 0,
 };
 const keys = new Set();
@@ -62,6 +63,7 @@ function reset() {
   state.crates = makeCrates();
   state.slicks = []; state.particles = [];
   state.time = 0; state.shake = 0;
+  state.lapStart = 0; state.bestLap = 0; state.lastLap = 0;
   const p = state.karts[0];
   state.camera.x = p.x; state.camera.y = p.y;
   updateHud();
@@ -94,7 +96,9 @@ function fmtTime(t) {
 function updateHud() {
   const p = player(), order = standings();
   $('lap').textContent = `LAP ${Math.min(p.lap, LAPS)}/${LAPS}`;
-  $('clock').textContent = fmtTime(state.time);
+  $('clock').textContent = state.bestLap
+    ? `${fmtTime(state.time)} · BEST ${fmtTime(state.bestLap)}`
+    : fmtTime(state.time);
   $('position').textContent = ordinal(order.indexOf(p) + 1);
   $('speed').textContent = Math.round(speedOf(p) * 0.42);
   const item = p.item ? ITEMS[p.item] : null;
@@ -261,10 +265,26 @@ function stepKart(k, dt) {
   const newLap = Math.floor(k.total / TRACK_LEN);
   k.lap = Math.max(1, newLap + 1);
   if (newLap > prevLap && k.total > 0) {
+    // Best-lap timing for the player: the first crossing arms the clock,
+    // every later crossing closes a lap and keeps the quickest.
+    let lapNote = '';
+    if (k.isPlayer && state.phase === 'racing') {
+      if (state.lapStart > 0 || k.lap > 1) {
+        state.lastLap = state.time - state.lapStart;
+        if (!state.bestLap || state.lastLap < state.bestLap) {
+          state.bestLap = state.lastLap;
+          lapNote = ` · ⭐ best lap ${fmtTime(state.bestLap)}`;
+        } else {
+          lapNote = ` · lap ${fmtTime(state.lastLap)}`;
+        }
+      }
+      state.lapStart = state.time;
+    }
     if (k.lap > LAPS && !k.finished) finishKart(k);
     else if (k.isPlayer && state.phase === 'racing') {
       sfx.lap();
-      toast(k.lap === LAPS ? '🏁 Final lap!' : `Lap ${k.lap} — ${ordinal(standings().indexOf(k) + 1)} place`);
+      toast((k.lap === LAPS ? '🏁 Final lap!' :
+        `Lap ${k.lap} — ${ordinal(standings().indexOf(k) + 1)} place`) + lapNote);
     }
   }
   // boost pads
@@ -390,6 +410,7 @@ function pose(name) {
     state.karts.forEach((k, i) => place(k, base + offsets[i], lanes[i], 408));
     player().item = 'pepper';
     player().draft = 0.92;
+    state.bestLap = 58.4; state.lastLap = 59.1; state.lapStart = 15.5;
     state.camera.x = player().x; state.camera.y = player().y;
   } else if (name === 'drift') {
     state.phase = 'racing'; state.time = 132.2;
