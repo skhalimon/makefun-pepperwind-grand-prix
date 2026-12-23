@@ -28,6 +28,8 @@ pack, the hairpins and a well-timed soap slick let you.
   gets called out as you cross the line.
 - **Synthesized sound** — engine hum, countdown, pickup chimes, boost
   whoosh and spin slides, all WebAudio, no audio files.
+- **Offline by design** — the whole game ships as static files with no
+  network calls, so a downloaded copy races exactly like the hosted one.
 
 ## Controls
 
