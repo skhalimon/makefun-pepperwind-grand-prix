@@ -12,6 +12,9 @@ pack, the hairpins and a well-timed soap slick let you.
 
 - **Drift with intent** — hold Shift through a corner and release for a
   mini-boost; grass punishes, the dirt clover cut forgives a clean line.
+- **Ride the slipstream** — tuck in close behind a rival on the tarmac and
+  the wake charges up (watch the wind lines); hold it just over a second
+  and it slingshots you past. AI drivers draft you right back.
 - **Items that swing races** — glowing crates hand out pepper boosts, soap
   slicks that spin rivals exactly once, and bubble shields that pop to save
   you. Leaders draw defence, trailers draw speed, so comebacks are real.

@@ -50,7 +50,7 @@ function makeKarts() {
       ...d, number: i + 1, isPlayer: i === 0,
       x: p.x, y: p.y, angle: p.angle, vx: 0, vy: 0,
       s, total: s, hint: nearest(p.x, p.y, 0).index,
-      lap: 1, item: null, boost: 0, shield: 0, spin: 0, drift: 0,
+      lap: 1, item: null, boost: 0, shield: 0, spin: 0, drift: 0, draft: 0,
       itemTimer: 2 + Math.random() * 4, lane: (Math.random() - 0.5) * 90,
       finished: false, finishTime: 0, offroad: false,
     };
@@ -192,6 +192,36 @@ function driveAI(k, dt) {
   if (k.item && k.itemTimer <= 0) { useItem(k); k.itemTimer = 2.5 + Math.random() * 4; }
 }
 
+// Slipstream: tuck in close behind a rival on the tarmac and the wake
+// charges up; hold it for just over a second and it slingshots you past.
+// Leaving the wake (or the road) lets the charge bleed away.
+function updateDraft(k, dt) {
+  const fx = Math.cos(k.angle), fy = Math.sin(k.angle);
+  let inWake = false;
+  if (!k.finished && k.spin <= 0 && !k.offroad && speedOf(k) > 260) {
+    for (const r of state.karts) {
+      if (r === k || r.finished) continue;
+      const dx = r.x - k.x, dy = r.y - k.y;
+      const ahead = dx * fx + dy * fy;
+      const side = Math.abs(-dx * fy + dy * fx);
+      if (ahead > 56 && ahead < 168 && side < 36) { inWake = true; break; }
+    }
+  }
+  if (!inWake) {
+    k.draft = Math.max(0, k.draft - dt * 1.6);
+    return;
+  }
+  k.draft += dt;
+  if (Math.random() < 0.8) // wind streaks streaming past the kart
+    puff(k.x + fx * 30 + (Math.random() - 0.5) * 44,
+      k.y + fy * 30 + (Math.random() - 0.5) * 44, 'rgba(255,255,255,0.75)', 1, 16);
+  if (k.draft >= 1.1) {
+    k.draft = 0;
+    k.boost = Math.max(k.boost, 0.85);
+    if (k.isPlayer) { sfx.boost(); toast('💨 Slipstream!'); }
+  }
+}
+
 function stepKart(k, dt) {
   k.boost = Math.max(0, k.boost - dt);
   k.shield = Math.max(0, k.shield - dt);
@@ -261,6 +291,7 @@ function stepKart(k, dt) {
   }
   if (k.offroad && sp > 130 && Math.random() < 0.5)
     puff(k.x, k.y, onCut(k.x, k.y) ? 'rgba(201,161,95,0.8)' : 'rgba(90,160,70,0.8)', 2, 46);
+  updateDraft(k, dt);
 }
 
 function finishKart(k) {
@@ -352,8 +383,13 @@ function pose(name) {
   } else if (name === 'race') {
     state.phase = 'racing'; state.time = 74.6;
     const base = TRACK_LEN * 1.16;
-    state.karts.forEach((k, i) => place(k, base - i * 88 + (i % 3) * 30, [-46, 40, -8, 54, -58, 14, -30, 48][i], 395));
+    // Pippa leads; the player sits in her slipstream, charge nearly full,
+    // with the rest of the pack strung out behind.
+    const offsets = [-118, 0, -262, -348, -452, -540, -648, -742];
+    const lanes = [22, 22, -40, 48, -56, 10, -28, 44];
+    state.karts.forEach((k, i) => place(k, base + offsets[i], lanes[i], 408));
     player().item = 'pepper';
+    player().draft = 0.92;
     state.camera.x = player().x; state.camera.y = player().y;
   } else if (name === 'drift') {
     state.phase = 'racing'; state.time = 132.2;

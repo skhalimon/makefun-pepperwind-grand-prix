@@ -184,6 +184,18 @@ export function drawKart(ctx, k, t) {
   ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.angle);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(3, 7, 34, 21, 0, 0, 7); ctx.fill();
+  if (k.draft > 0.12) { // slipstream wind lines, longer as the charge builds
+    const charge = Math.min(1, k.draft / 1.1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.35 + charge * 0.5})`;
+    ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    for (const side of [-30, -17, 17, 30]) {
+      const len = 34 + charge * 58 + Math.sin(t * 30 + side) * 7;
+      ctx.beginPath();
+      ctx.moveTo(38, side);
+      ctx.lineTo(38 - len, side * 1.12);
+      ctx.stroke();
+    }
+  }
   if (k.boost > 0) { // pepper flames
     const fl = 26 + Math.sin(t * 42 + k.x) * 9;
     const fg = ctx.createLinearGradient(-30, 0, -30 - fl, 0);
